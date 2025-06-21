@@ -1,0 +1,81 @@
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Icon must be placed in this file
+Icon
+
+# Thumbnails
+._*
+
+# Files that might appear on external disks
+.Spotlight-V100
+.Trashes
+.VolumeIcon.icns
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+*.swp
+*.swo
+*.swn
+*.bak
+*.orig
+*.pid
+
+# Application specific files
+*.app
+*.ipa
+*.dmg
+*.pkg
+
+# IDE specific files
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Xcode files
+*.xcuserdata/
+*.xcworkspace/
+DerivedData/
+build/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcuserdatad/
+
+# Swift Package Manager
+.build/
+Package.resolved
+
+# Node.js
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+env/
+venv/
+ENV/
+*.egg-info/
+
+# Ruby
+*.gem
+*.rbc
+/.bundle
+/log
+/tmp
+
+# Other files to ignore
+*.sublime-workspace
+*.sublime-project
+*.classpath
+*.project
+*.settings/
+*.lock
