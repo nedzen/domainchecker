@@ -121,6 +121,92 @@ Creation Date: 2020-05-10T00:00:00Z
   });
 });
 
+test('isRegistered edge cases', async (t) => {
+  await t.test('registered domain with both available and registered signals -> available (available checked first)', () => {
+    // Available signals are checked first; if "not found" appears anywhere, it returns false
+    const mixed = 'No match for domain "test.com".\nDomain Name: test.com\nCreation Date: 2020-01-01';
+    assert.equal(isRegistered(mixed, 'test.com'), false);
+  });
+
+  await t.test('registered domain with only registered signals -> true', () => {
+    const reg = 'Domain Name: TEST.COM\nRegistry Domain ID: D123456\nRegistrar: Example Inc\nCreation Date: 2020-01-01T00:00:00Z\nName Server: NS1.EXAMPLE.COM';
+    assert.equal(isRegistered(reg, 'test.com'), true);
+  });
+
+  await t.test('empty WHOIS -> null', () => {
+    assert.equal(isRegistered('', 'test.com'), null);
+    assert.equal(isRegistered(null, 'test.com'), null);
+    assert.equal(isRegistered(undefined, 'test.com'), null);
+  });
+
+  await t.test('WHOIS with "is free" signal -> available', () => {
+    assert.equal(isRegistered('This domain is free for registration', 'free-domain.com'), false);
+  });
+
+  await t.test('WHOIS with "domain not registered" -> available', () => {
+    assert.equal(isRegistered('The domain has not been registered', 'newdomain.com'), false);
+  });
+
+  await t.test('WHOIS with registry expiry date -> registered', () => {
+    const withExpiry = 'Domain Name: EXPIRED.COM\nRegistry Expiry Date: 2025-12-31T00:00:00Z';
+    assert.equal(isRegistered(withExpiry, 'expired.com'), true);
+  });
+
+  await t.test('WHOIS with dnssec signal -> registered', () => {
+    const withDnssec = 'Domain Name: SECURE.COM\nDNSSEC: signedDelegation';
+    assert.equal(isRegistered(withDnssec, 'secure.com'), true);
+  });
+
+  await t.test('short response with no signals -> null (not falsely classified)', () => {
+    assert.equal(isRegistered('ok', 'test.com'), null);
+    assert.equal(isRegistered('blah', 'test.com'), null);
+  });
+});
+
+test('normalizeDomain edge cases', async (t) => {
+  await t.test('strips trailing slashes and paths', () => {
+    assert.equal(normalizeDomain('example.com/path/to/page'), 'example.com');
+    assert.equal(normalizeDomain('example.com///'), 'example.com');
+  });
+
+  await t.test('handles subdomains correctly', () => {
+    assert.equal(normalizeDomain('www.example.com'), 'www.example.com');
+    assert.equal(normalizeDomain('mail.sub.example.com'), 'mail.sub.example.com');
+  });
+
+  await t.test('throws on non-string input', () => {
+    assert.throws(() => normalizeDomain(null), /Domain must be a string/);
+    assert.throws(() => normalizeDomain(123), /Domain must be a string/);
+    assert.throws(() => normalizeDomain({}), /Domain must be a string/);
+  });
+
+  await t.test('throws on domains with spaces', () => {
+    assert.throws(() => normalizeDomain('hello world.com'), /Invalid domain format/);
+  });
+
+  await t.test('throws on domains starting/ending with hyphen', () => {
+    assert.throws(() => normalizeDomain('-example.com'), /Invalid domain format/);
+    assert.throws(() => normalizeDomain('example-.com'), /Invalid domain format/);
+  });
+});
+
+test('extractCreationDate edge cases', async (t) => {
+  await t.test('handles WHOIS with no creation date fields', () => {
+    const noDate = 'Domain Name: TEST.COM\nRegistrar: Example Inc\nStatus: active';
+    assert.equal(extractCreationDate(noDate), null);
+  });
+
+  await t.test('handles creation date with timezone offset', () => {
+    const withTz = 'Creation Date: 2020-05-10T12:00:00+05:00';
+    assert.equal(extractCreationDate(withTz), '2020-05-10T12:00:00+05:00');
+  });
+
+  await t.test('prefers Creation Date over Registry Creation Date', () => {
+    const both = 'Registry Creation Date: 2010-01-01\nCreation Date: 2020-06-15T00:00:00Z';
+    assert.equal(extractCreationDate(both), '2020-06-15T00:00:00Z');
+  });
+});
+
 test('isRegistered supports .net and .org', async (t) => {
   await t.test('detects registered .net from creation', () => {
     const net = 'Domain Name: FOO.NET\nCreation Date: 2000-01-01';

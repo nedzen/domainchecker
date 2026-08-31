@@ -295,7 +295,7 @@ worker_process() {
                 break
             else
                 sleep 0.1
-                ((timeout++))
+                timeout=$((timeout + 1))
             fi
         done
 
@@ -453,7 +453,7 @@ build_work_queue() {
             log_verbose "  Checking extension: '$ext'"
             if ! result_exists "$domain" "$ext"; then
                 echo "$domain,$ext" >> "$queue_file"
-                ((total_jobs++))
+                total_jobs=$((total_jobs + 1))
                 log_verbose "  Added job: $domain.$ext"
             else
                 log_verbose "  Skipped existing: $domain.$ext"
