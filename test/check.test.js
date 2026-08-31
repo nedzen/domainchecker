@@ -222,3 +222,43 @@ test('isRegistered supports .net and .org', async (t) => {
     assert.equal(isRegistered(availNet, 'random.net'), false);
   });
 });
+
+test('getWhoisServer', async (t) => {
+  const { getWhoisServer } = await import('../lib/check.js');
+
+  await t.test('returns correct server for mapped TLDs', () => {
+    assert.equal(getWhoisServer('example.com'), 'whois.verisign-grs.com');
+    assert.equal(getWhoisServer('example.net'), 'whois.verisign-grs.com');
+    assert.equal(getWhoisServer('example.org'), 'whois.pir.org');
+    assert.equal(getWhoisServer('example.io'), 'whois.nic.io');
+    assert.equal(getWhoisServer('example.dev'), 'whois.nic.dev');
+    assert.equal(getWhoisServer('example.ai'), 'whois.nic.ai');
+    assert.equal(getWhoisServer('example.tech'), 'whois.nic.tech');
+    assert.equal(getWhoisServer('example.xyz'), 'whois.nic.xyz');
+    assert.equal(getWhoisServer('example.me'), 'whois.nic.me');
+    assert.equal(getWhoisServer('example.space'), 'whois.nic.space');
+    assert.equal(getWhoisServer('example.online'), 'whois.nic.online');
+  });
+
+  await t.test('returns null for unmapped TLDs', () => {
+    assert.equal(getWhoisServer('example.unknown'), null);
+    assert.equal(getWhoisServer('example.foo'), null);
+  });
+});
+
+test('isRegistered edge cases for TLD quirks', async (t) => {
+  await t.test('detects "no data found" as available', () => {
+    const text = 'No Data Found\nURL of the ICANN Whois Inaccuracy Complaint Form: https://www.icann.org/wicf/';
+    assert.equal(isRegistered(text, 'test.one'), false);
+  });
+
+  await t.test('detects "not available for registration" as registered', () => {
+    const text = 'Domain Name: test.space\n\n>>> This name is not available for registration:\n\n>>> Domains in the list are kept aside due to potential value';
+    assert.equal(isRegistered(text, 'test.space'), true);
+  });
+
+  await t.test('prioritizes "not available" over "available for registration"', () => {
+    const text = '>>> This name is not available for registration';
+    assert.equal(isRegistered(text, 'test.example'), true);
+  });
+});
