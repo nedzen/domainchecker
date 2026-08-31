@@ -79,3 +79,8 @@ ENV/
 *.project
 *.settings/
 *.lock
+
+# Domain checker generated files
+*.log.progress
+*.log
+*.json
