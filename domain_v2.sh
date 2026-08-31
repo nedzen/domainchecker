@@ -117,6 +117,59 @@ get_whois_pattern() {
     echo "No match|NOT FOUND|Status: free|No Data Found|No entries found|Not Registered|is free|domain name not known|Status: AVAILABLE|Not found|Domain not found|is available for registration|does not exist|libre|This domain name has not been registered"
 }
 
+# Map TLD to its authoritative WHOIS server.
+# Falls back to default 'whois' command when no mapping exists.
+get_whois_server() {
+    local tld=$1
+    case "$tld" in
+        com)    echo "whois.verisign-grs.com" ;;
+        net)    echo "whois.verisign-grs.com" ;;
+        org)    echo "whois.pir.org" ;;
+        io)     echo "whois.nic.io" ;;
+        dev)    echo "whois.nic.dev" ;;
+        ai)     echo "whois.nic.ai" ;;
+        app)    echo "whois.nic.app" ;;
+        co)     echo "whois.registry.co" ;;
+        tech)   echo "whois.nic.tech" ;;
+        xyz)    echo "whois.nic.xyz" ;;
+        me)     echo "whois.nic.me" ;;
+        so)     echo "whois.nic.so" ;;
+        sh)     echo "whois.nic.sh" ;;
+        gg)     echo "whois.gg" ;;
+        cloud)  echo "whois.nic.cloud" ;;
+        site)   echo "whois.nic.site" ;;
+        online) echo "whois.nic.online" ;;
+        one)    echo "whois.nic.one" ;;
+        inc)    echo "whois.nic.inc" ;;
+        tools)  echo "whois.nic.tools" ;;
+        agency) echo "whois.nic.agency" ;;
+        works)  echo "whois.nic.works" ;;
+        systems) echo "whois.nic.systems" ;;
+        studio) echo "whois.nic.studio" ;;
+        digital) echo "whois.nic.digital" ;;
+        ventures) echo "whois.nic.ventures" ;;
+        space)  echo "whois.nic.space" ;;
+        wtf)    echo "whois.nic.wtf" ;;
+        fun)    echo "whois.nic.fun" ;;
+        codes)  echo "whois.nic.codes" ;;
+        computer) echo "whois.nic.computer" ;;
+        data)   echo "whois.nic.data" ;;
+        software) echo "whois.nic.software" ;;
+        network) echo "whois.nic.network" ;;
+        engineering) echo "whois.nic.engineering" ;;
+        solutions) echo "whois.nic.solutions" ;;
+        services) echo "whois.nic.services" ;;
+        team)   echo "whois.nic.team" ;;
+        ninja)  echo "whois.nic.ninja" ;;
+        expert) echo "whois.nic.expert" ;;
+        live)   echo "whois.nic.live" ;;
+        run)    echo "whois.nic.run" ;;
+        work)   echo "whois.nic.work" ;;
+        design) echo "whois.nic.design" ;;
+        *)      echo "" ;;
+    esac
+}
+
 # Check RDAP for .com/.net/.org domains (more reliable than WHOIS)
 check_rdap() {
     local domain=$1
@@ -242,8 +295,12 @@ check_domain_availability() {
         local pattern
         pattern=$(get_whois_pattern)
 
-        # Perform WHOIS query with timeout
-        if whois_output=$($timeout_cmd "$TIMEOUT" whois "$full_domain" 2>/dev/null); then
+        # Perform WHOIS query with timeout, using TLD-specific server when available
+        local whois_server
+        whois_server=$(get_whois_server "$ext")
+        local whois_cmd="whois"
+        [[ -n "$whois_server" ]] && whois_cmd="whois -h $whois_server"
+        if whois_output=$($timeout_cmd "$TIMEOUT" $whois_cmd "$full_domain" 2>/dev/null); then
             if [[ -n "$whois_output" ]]; then
                 if echo "$whois_output" | grep -qiE "$pattern"; then
                     echo "available"
