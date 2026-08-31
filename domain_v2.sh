@@ -117,6 +117,37 @@ get_whois_pattern() {
     echo "No match|NOT FOUND|Status: free|No Data Found|No entries found|Not Registered|is free|domain name not known|Status: AVAILABLE|Not found|Domain not found|is available for registration|does not exist|libre|This domain name has not been registered"
 }
 
+# Check RDAP for .com/.net/.org domains (more reliable than WHOIS)
+check_rdap() {
+    local domain=$1
+    local tld="${domain##*.}"
+    local rdap_url=""
+
+    case "$tld" in
+        com) rdap_url="https://rdap.verisign.com/$tld/v1/domain/$domain" ;;
+        net) rdap_url="https://rdap.verisign.com/$tld/v1/domain/$domain" ;;
+        org) rdap_url="https://rdap.publicinterestregistry.org/$tld/v1/domain/$domain" ;;
+        *) return 1 ;;
+    esac
+
+    local response
+    response=$(curl -s --max-time 8 "$rdap_url" 2>/dev/null) || return 1
+
+    if [[ -z "$response" ]]; then
+        return 1
+    fi
+
+    # Check if response is JSON with domain data (registered) or empty (available)
+    if echo "$response" | jq -e '.objectClassName' &>/dev/null; then
+        echo "registered"
+        return 0
+    fi
+
+    # Empty or error response means available
+    echo "available"
+    return 0
+}
+
 # Print a colored message to the terminal. Uses basic ANSI colors.
 print_color() {
     local color=$1
@@ -222,6 +253,14 @@ check_domain_availability() {
                     return 0
                 fi
             fi
+        fi
+
+        # WHOIS failed or returned empty - try RDAP fallback for common TLDs
+        local rdap_result
+        rdap_result=$(check_rdap "$full_domain" 2>/dev/null)
+        if [[ -n "$rdap_result" ]]; then
+            echo "$rdap_result"
+            return 0
         fi
 
         log_verbose "WHOIS query failed for $full_domain (attempt $attempt/$RETRIES)."
@@ -379,7 +418,7 @@ count_existing_results() {
     if [[ -f "$LOGFILE.progress" ]]; then
         count=$(wc -l < "$LOGFILE.progress" 2>/dev/null | tr -d ' ')
         if [[ $count -gt 0 ]]; then
-            print_color "$YELLOW" "📋 Resuming session. Found $count existing results."
+            print_color "$YELLOW" "📋 Resuming session. Found $count existing results." >&2
         fi
     fi
     log_verbose "Existing results count: $count"
