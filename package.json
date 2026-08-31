@@ -1,0 +1,29 @@
+{
+  "name": "domainchecker",
+  "version": "1.0.0",
+  "description": "Simple CLI to check if .com, .net and .org domains are registered or available using WHOIS. Includes creation date extraction for registered domains.",
+  "type": "module",
+  "main": "bin/domainchecker.js",
+  "bin": {
+    "domainchecker": "./bin/domainchecker.js"
+  },
+  "scripts": {
+    "start": "node bin/domainchecker.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "domain",
+    "whois",
+    "checker",
+    "cli",
+    "availability"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "commander": "^12.1.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
